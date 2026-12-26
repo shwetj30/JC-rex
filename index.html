@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClinicAssist Rex v9 | Javia Clinic</title><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0b5d66">
+<style>
+:root{--t:#0b5d66;--bg:#eef4f4;--c:#fff;--i:#14282b;--l:#c3d6d8;--r:#b00020;--a:#8a5300}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--i)}
+header{background:var(--t);color:#fff;padding:10px}h1{font-size:18px;margin:0}h2{font-size:16px;margin:0 0 8px;color:var(--t)}
+main{max-width:900px;margin:auto;padding:8px}section{background:var(--c);border:1px solid var(--l);border-radius:8px;padding:10px;margin-bottom:8px}
+input,select,textarea,button{font:inherit;padding:7px;border:1px solid var(--l);border-radius:6px;background:#fff;color:var(--i);max-width:100%}
+button{cursor:pointer}button.on,.pri{background:var(--t);color:#fff;border-color:var(--t)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.row>input{width:105px}
+.rx{border-left:4px solid var(--t);padding:6px 8px;margin:6px 0;background:#f6fafa}.rx.bad{border-color:var(--r);background:#fff0f1}
+.rx input{width:auto;flex:1 1 100px}.f{color:var(--r);font-weight:600}.w{color:var(--a)}
+dialog{border:1px solid var(--l);border-radius:8px;max-width:520px;width:94%}textarea{width:100%}
+#toast{position:fixed;bottom:12px;left:8px;right:8px;background:var(--i);color:#fff;padding:10px;border-radius:8px;display:none}
+.quick header .row,.quick section:nth-of-type(4),.quick section:nth-of-type(5),.quick .row:has(>#temp),.quick #rep,.quick #bundle,.quick .row:has(>#qa),.quick #addons,.quick #save{display:none}#sheet{display:none}#live{overflow-x:auto}#live table{width:100%;text-align:left}.bar{position:sticky;bottom:0;background:var(--c);border-top:2px solid var(--t);padding:8px}h3{width:100%;font-size:13px;margin:6px 0 0;color:var(--t)}
+@media print{@page{size:A4;margin:14mm}body{background:#fff}header,main,dialog,#toast{display:none!important}#sheet{display:block;font-size:12pt}
+#sheet table{width:100%;border-collapse:collapse}#sheet td,#sheet th{border-bottom:1px solid #999;padding:5px;text-align:left;vertical-align:top}tr{break-inside:avoid}}
+</style></head><body class="quick">
+<header><h1>ClinicAssist Rex v9, Javia Clinic</h1><div id="health" role="status"></div>
+<div class="row"><button data-m="install">Install / offline</button><button data-m="backup">Backup / restore</button><button data-m="log">Trial log</button><button data-m="prof">Clinic profile</button></div></header>
+<main><button id="full">Show all options</button>
+<section><h2>Patient</h2><div class="row"><button id="peds">Adult mode</button>
+<input id="name" placeholder="Name (optional)"><button id="rep">Repeat last visit</button><input id="age" type="number" min="0" placeholder="Age (yr)"><input id="mon" type="number" min="0" max="11" placeholder="+ months"><select id="sex"><option>M</option><option>F</option><option>Other</option></select><input id="wt" type="number" min="0" step="0.1" placeholder="Weight kg"></div>
+<div class="row"><input id="temp" type="number" step="0.1" placeholder="Temp °F"><input id="hr" type="number" placeholder="Pulse"><input id="rr" type="number" placeholder="RR"><input id="bp" placeholder="BP 120/80"><input id="spo2" type="number" placeholder="SpO2 %"></div>
+<div class="row"><label><input type="checkbox" id="preg"> Pregnant</label><label><input type="checkbox" id="lact"> Lactating</label></div>
+<div class="row">Allergies: <span id="alg"></span></div><div id="vit" class="f" aria-live="assertive"></div></section>
+<section><h2>Signs and symptoms</h2><input id="q" type="search" placeholder="Search disease or symptom" style="width:100%"><h3>Diagnosis: one tap for a full prescription</h3><div class="row" id="dis"></div><div class="row" id="tabs"></div><div class="row" id="chips"></div>
+<label><input type="checkbox" id="auto" checked> <b>Auto mode</b>: tap symptoms, medicines fill in (no antibiotics)</label> <button id="clr">Clear symptoms</button><div id="skip" class="w"></div><div class="row" id="sug"></div></section>
+<section><h2>Prescription</h2><select id="bundle"></select>
+<div class="row"><select id="qa"></select><select id="qt"></select><select id="qf"></select></div>
+<div class="row" id="addons"></div><div id="rx"></div></section>
+<section><h2>mg/kg calculator</h2><div class="row"><select id="cd"></select><label>mg/kg/dose <input id="ck" type="number" step="0.01"></label><label>mg per 5 mL <input id="cs" type="number" step="0.1"></label></div><div id="cout" aria-live="polite"></div></section>
+<section><h2>Plan</h2><div class="row" id="inv"></div><div class="row" id="fu"></div><input id="dx" placeholder="Diagnosis" style="width:100%"><div class="row" id="adv"></div><textarea id="notes" placeholder="Advice / notes"></textarea>
+</section>
+<section><h2>Prescription (builds automatically)</h2><div id="live"></div></section>
+<div class="row bar"><b id="count"></b><button class="pri" id="save">Save</button><button class="pri" id="print">Print</button><button id="new">New patient</button></div>
+</main><dialog id="dlg"><div id="dc"></div><button id="x">Close</button></dialog><div id="toast" role="status"></div><div id="sheet"></div>
+<script>
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+// id|name|type(a antibiotic,t topical,o other)|class|adult dose|frequency|days|ped mg/kg/dose|mg per 5mL|max mg|min months|pregnancy|lactation
+// ped column: number = mg/kg; "=text" = fixed ped instruction; empty = manual. A = avoid, C = check.
+const F={};`
+amox|Amoxicillin (Amox) ★|a|P|500 mg|TDS|5|15|125|500|0||
+amcl|Amoxicillin-clavulanate|a|P|625 mg|BD|5|22.5|200|875|3||
+azi|Azithromycin|a|M|500 mg|OD|3|10|200|500|6|C|C
+cfx|Cefixime|a|C|200 mg|BD|5|4|100|200|6||
+ceph|Cephalexin|a|C|500 mg|TDS|5|15|125|500|1||
+cip|Ciprofloxacin ★|a|Q|500 mg|BD|5|||||A|A
+ofl|Ofloxacin (Oflox) ★|a|Q|200 mg|BD|5|||||A|A
+lev|Levofloxacin|a|Q|500 mg|OD|5|||||A|A
+oxy|Oxytetracycline ★|a|T|250 mg|QID|5|||||A|A
+dox|Doxycycline|a|T|100 mg|BD|5|||||A|A
+met|Metronidazole|a||400 mg|TDS|5|7.5|200|400|1|C|C
+cot|Cotrimoxazole (dose as trimethoprim)|a|S|1 DS tab (160/800)|BD|5|4|40|160|2|A|C
+nit|Nitrofurantoin SR|a||100 mg|BD|5|||||C|C
+dic|Dicyclomine HCl ★|o||10 mg|TDS SOS|3|||||C|A
+par|Paracetamol|o||500 mg|q6h SOS, max 4/day|3|15|125|500|3||
+ibu|Ibuprofen|o|N|400 mg|TDS after food|3|10|100|400|6|A|
+ace|Aceclofenac|o|N|100 mg|BD after food|3|||||A|C
+mef|Mefenamic acid|o|N|500 mg|TDS after food|3|||||A|C
+cet|Cetirizine|o||10 mg|HS|5|0.25|5|10|24|C|C
+mon|Montelukast|o||10 mg|HS|7|||||C|C
+sal|Salbutamol inhaler 100 mcg|o||2 puffs|SOS|5|||||C|
+amb|Ambroxol|o||30 mg|TDS|5|||||C|C
+dxm|Dextromethorphan syrup|o||10 mL|TDS|3|||||C|C
+sln|Saline nasal drops|o||2 drops each nostril|QID|5|=2 drops each nostril|||0||
+chx|Chlorhexidine 0.2% gargle|o||10 mL gargle|BD|5|||||||
+pan|Pantoprazole|o||40 mg|OD before breakfast|5|||||C|C
+antc|Antacid suspension|o||10 mL|TDS after food|5|||||C|
+dom|Domperidone|o||10 mg|TDS before food|3|||||C|C
+ond|Ondansetron|o||4 mg|TDS SOS|2|0.15|2|4|6|C|C
+ors|ORS|o||Mix as per sachet label|sip after each loose stool|3|=Mix as per sachet label|||0||
+zn|Zinc|o||20 mg|OD|14|=zinc|||0||
+alb|Albendazole|o||400 mg|single dose|1|=alb|||12|A|C
+lac|Lactulose|o||15 mL|HS|5|||||C|
+isp|Ispaghula husk|o||2 tsp in water|HS|7|||||||
+bco|B-complex|o||1 tab|OD|10|||||||
+cal|Calcium + vitamin D3|o||1 tab|OD|30|||||||
+ifa|Iron + folic acid|o||1 tab|OD|30|||||C|
+alk|Urine alkaliser syrup|o||10 mL in water|TDS|5|||||C|C
+flu|Fluconazole|o||150 mg|single dose|1|||||A|C
+cipd|Ciprofloxacin 0.3% eye/ear drops|t|Q|2 drops|QID|5|=2 drops|||12|C|C
+lub|Lubricant eye drops|t||1 drop|QID|7|=1 drop|||0||
+mup|Mupirocin 2% ointment|t||apply|TDS|7|=apply thinly|||2||
+fus|Fusidic acid 2% cream|t||apply|TDS|7|=apply thinly|||0||
+nad|Nadifloxacin 1% cream|t|Q|apply|BD|7|||||C|C
+pov|Povidone-iodine ointment|t||apply|BD|5|=apply thinly|||1|C|C
+ssd|Silver sulfadiazine 1% cream|t|S|apply|BD|7|=apply thinly|||2|C|C
+clo|Clotrimazole 1% cream|t||apply|BD|14|=apply thinly|||0||
+per|Permethrin 5% cream|t||neck to toes, wash off after 8–12 h|once, repeat in 1 week|1|=whole body, wash off after 8–12 h|||2|C|C
+clm|Calamine lotion|t||apply|TDS|7|=apply|||0||
+hyd|Hydrocortisone 1% cream|t||apply thinly|BD|5|=apply thinly|||3|C|
+dgel|Diclofenac gel|t|N|apply|TDS|5|||||C|
+moi|Moisturising cream|t||apply|BD|14|=apply|||0||`.trim().split('\n').forEach(l=>{const[id,n,t,c,d,f,days,k,s,max,min,p,lc]=l.split('|');F[id]={n,t,c,d,f,days,k,s:+s||0,max:+max||0,min:min===''?null:+min,p,l:lc}});
+// name | adult | paediatric
+const B=`Viral fever|par cet ors bco|par cet ors bco
+Common cold / URTI|par cet sln amb|par cet sln bco
+Pharyngitis / tonsillitis|amox par chx cet|amox par sln cet
+Acute sinusitis|amcl par sln cet|amcl par sln cet
+Acute otitis media|amox par sln cet|amox par sln cet
+Acute bronchitis / cough|amb dxm par cet|par sln cet amb
+Wheeze / asthma flare|sal mon cet sln|sal mon cet sln
+Allergic rhinitis / urticaria|cet mon sln clm|cet mon sln clm
+Acute gastroenteritis|ors ond par zn|ors zn ond par
+Dysentery|cip met ors zn|azi ors zn par
+Acidity / GERD|pan antc dom bco|antc pan bco ors
+Abdominal colic|dic pan ors ond|par ors ond zn
+Constipation|lac isp bco antc|lac bco ors alb
+Lower UTI|nit alk par ors|cfx par ors bco
+Dysmenorrhoea|mef dic pan bco|par pan bco ors
+Musculoskeletal / back pain|ace pan dgel cal|par cal bco clm
+Headache / migraine|par ibu dom bco|par ibu ond ors
+Skin infection / wound|ceph mup par pov|ceph mup par pov
+Fungal skin infection|clo flu cet moi|clo cet moi clm
+Scabies|per cet clm moi|per cet clm moi
+Bacterial conjunctivitis|cipd lub|cipd lub
+Otitis externa|cipd par|cipd par
+Mouth ulcer|chx par bco|chx par bco
+Dental pain / infection|amox met par chx|amox par
+Sciatica|ace pan dgel bco|par bco
+Allergic reaction|cet clm|cet clm
+Minor burn|ssd par|ssd par
+Worm infestation|alb|alb
+Cellulitis / abscess|amcl par pov|amcl par pov|CBC,RBS
+Amoebiasis / giardiasis|met ors|met ors zn|Stool R/M
+Iron-deficiency anaemia|ifa bco||CBC
+Heat exhaustion|ors|ors
+Insect bite|cet clm hyd|cet clm hyd
+Dry skin|moi|moi
+Suspected dengue|par ors|par ors|CBC,Dengue NS1/IgM|No NSAIDs or aspirin; return for bleeding, pain abdomen or drowsiness
+Suspected malaria|par|par|Malaria test,CBC|Treat by test result and national guideline
+Suspected typhoid|par ors|par ors|CBC,Typhoid test|Choose antibiotic after assessment
+Hypertension|||Creatinine,ECG,Urine R/M|Low salt, daily activity; recheck BP
+Type 2 diabetes|||RBS,Creatinine,Urine R/M|Diet and activity; review reports
+Suspected tuberculosis|||Chest X-ray,CBC|Sputum test and referral under national TB programme`.split('\n').map(l=>l.split('|'));
+// symptom:bundle index ("!" = red flag, assess first)
+const S={General:'Fever:0,Body ache:0,Chills:0,Fatigue:0,Loss of appetite:0,Headache:16,Dizziness:,Night sweats:!,Weakness:,Dehydration:8',
+Respiratory:'Cough (dry):5,Cough (wet):5,Runny nose:1,Blocked nose:1,Sneezing:7,Sore throat:2,Wheeze:6,Breathlessness:!,Chest pain:!',
+'ENT / eye':'Ear pain:4,Ear discharge:4,Facial pain:3,Pain swallowing:2,Hoarseness:1,Red eye:,Itchy eyes:7,Mouth ulcer:,Toothache:,Eye discharge:',
+GI:'Loose stools:8,Vomiting:8,Nausea:8,Blood/mucus in stool:9,Heartburn:10,Abdominal cramps:11,Bloating:10,Constipation:12,Black stool:!,Worms / anal itch:',
+'Urinary / gyn':'Burning urination:13,Frequency:13,Urgency:13,Lower abdominal pain:13,Painful periods:14,Flank pain:!,Blood in urine:!,Missed period:!',
+'MSK / neuro':'Back pain:15,Neck pain:15,Joint pain:15,Knee pain:15,Sprain:15,Migraine-like pain:16,Convulsion:!,Limb weakness:!,Sciatica pain:15,Saddle numbness / bladder loss:!',
+Skin:'Itching:7,Hives:7,Boil:17,Infected wound:17,Pus discharge:17,Ring-shaped rash:18,Groin itch:18,Night-time itching:19,Dry skin:,Minor burn:,Allergic pain / swelling / itch:7,Lip or throat swelling:!'};
+const SM={};Object.entries(S).forEach(([t,v])=>v.split(',').forEach(x=>{const[n,b]=x.split(':');SM[n]={t,b}}));
+const AL={P:'Penicillins',Q:'Quinolones',T:'Tetracyclines',N:'NSAIDs',S:'Sulfa',M:'Macrolides'};
+const IV='CBC,CRP,RBS,Urine R/M,Malaria test,Dengue NS1/IgM,Typhoid test,LFT,Creatinine,TSH,Stool R/M,Chest X-ray,ECG,USG abdomen'.split(',');
+const FU='SOS,2 days,3 days,5 days,7 days,15 days,1 month'.split(',');
+const K={log:'v9_javia_log',prof:'v9_javia_profile',bak:'v9_javia_last_backup'};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('Storage failed. Export a backup now.');return false}};
+const PD={clinic:'JAVIA CLINIC',doctor:'DR. SHWET JAVIA',qual:'MBBS, General Practice',reg:'G-98832',address:'',phone:'',hours:''};
+const IDS=['name','age','mon','sex','wt','temp','hr','rr','bp','spo2','dx','notes'];
+let V,tab='All',tt;
+const fresh=()=>({peds:false,al:[],syms:[],dis:null,rx:[],off:[],inv:[],fu:''});
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',5000)}
+const ageM=()=>$('age').value===''&&$('mon').value===''?null:(+$('age').value*12+ +$('mon').value);
+function calc(id,k,s){const m=F[id],w=+$('wt').value;if(!(w>0))return'ENTER WEIGHT';const mg=Math.min(w*k,m.max||Infinity),r=Math.round(mg*10)/10;return`${r} mg = ${Math.round(mg/s*50)/10} mL (${s} mg/5 mL, check bottle)`}
+function dose(id){const m=F[id],a=ageM();if(!V.peds)return m.d;if(a!==null&&m.min!==null&&a<m.min)return'SPECIFY DOSE';
+ if(m.k==='=zinc')return a===null?'ENTER AGE':(a<6?'10 mg':'20 mg');if(m.k==='=alb')return a===null?'ENTER AGE':(a<24?'200 mg':'400 mg');
+ if(m.k[0]==='=')return m.k.slice(1);return+m.k?calc(id,+m.k,m.s):'SPECIFY DOSE'}
+// returns [hard blockers, cautions]
+function flags(id){const m=F[id],h=[],w=[],a=ageM();
+ if(V.al.includes(m.c))h.push('ALLERGY: '+AL[m.c]);if(m.c==='C'&&V.al.includes('P'))w.push('Cephalosporin with penicillin allergy: check reaction history');
+ for(const[on,v,t]of[[$('preg').checked,m.p,'pregnancy'],[$('lact').checked,m.l,'lactation']])if(on&&v)(v==='A'?h:w).push((v==='A'?'Avoid in ':'Check safety in ')+t);
+ if(V.peds){if(m.c==='Q'&&m.t==='a'||m.c==='T')h.push('Not for routine paediatric use');if(a!==null&&m.min!==null&&a<m.min)h.push('Below minimum age ('+m.min+' months)')}
+ if(m.c==='N'&&V.syms.includes('Fever'))w.push('Exclude dengue before an NSAID');return[h,w]}
+function dz(it){return it.d??dose(it.k)}
+function issues(){const o=[];V.rx.forEach(it=>{const h=flags(it.k)[0];if(/SPECIFY|ENTER/.test(dz(it)))h.push('Dose missing');h.forEach(x=>o.push(F[it.k].n+': '+x))});
+ if(V.rx.filter(i=>F[i.k].c==='N'&&F[i.k].t==='o').length>1)o.push('Two oral NSAIDs');if(V.rx.filter(i=>F[i.k].t==='a').length>1)o.push('More than one antibiotic: confirm intended');return o}
+const AU=Object.fromEntries(`Fever:par,Body ache:par,Chills:par,Fatigue:bco,Loss of appetite:bco,Headache:par,Weakness:bco,Dehydration:ors,Cough (dry):dxm,Cough (wet):amb,Runny nose:cet,Blocked nose:sln,Sneezing:cet,Sore throat:par chx,Wheeze:sal,Ear pain:par,Facial pain:par sln,Pain swallowing:par chx,Itchy eyes:lub cet,Mouth ulcer:chx,Toothache:par,Loose stools:ors zn,Vomiting:ond ors,Nausea:ond,Blood/mucus in stool:ors,Heartburn:pan antc,Abdominal cramps:dic,Bloating:antc,Constipation:lac,Worms / anal itch:alb,Burning urination:alk par,Painful periods:mef,Back pain:par dgel,Neck pain:par dgel,Joint pain:par,Knee pain:par dgel,Sprain:par dgel,Migraine-like pain:par,Itching:cet,Hives:cet,Boil:mup par,Infected wound:mup,Pus discharge:mup,Ring-shaped rash:clo,Groin itch:clo,Night-time itching:cet clm,Dry skin:moi,Minor burn:ssd par,Red eye:lub,Eye discharge:lub,Frequency:alk,Urgency:alk,Lower abdominal pain:par,Sciatica pain:ace pan dgel,Allergic pain / swelling / itch:cet clm`.split(',').map(x=>{const[n,k]=x.split(':');return[n,k.split(' ')]}));
+function autoRx(){$('skip').textContent='';if(!$('auto').checked)return;const red=V.syms.some(n=>SM[n].b==='!'),skip=[];
+ const src=V.dis===null?V.syms.flatMap(n=>AU[n]||[]):B[V.dis][V.peds?2:1].split(' ').filter(Boolean);
+ const want=new Set(red?[]:src.filter(k=>!(k==='zn'&&!V.peds)&&!V.off.includes(k)));
+ want.forEach(k=>{if(flags(k)[0].length||dose(k)==='SPECIFY DOSE'){want.delete(k);skip.push(F[k].n)}});
+ if(!red&&V.dis===null&&V.syms.includes('Sciatica pain')&&!want.has('ace')&&!V.off.includes('par')&&!flags('par')[0].length)want.add('par');
+ const ns=k=>F[k].c==='N'&&F[k].t==='o';if(V.rx.some(i=>i.src!=='auto'&&ns(i.k)))want.forEach(k=>ns(k)&&want.delete(k));else[...want].filter(ns).slice(1).forEach(k=>want.delete(k));
+ if(V.dis===null&&!want.has('ace')&&!V.syms.some(n=>n==='Heartburn'))want.delete('pan');
+ V.rx=V.rx.filter(i=>i.src!=='auto'||want.has(i.k));want.forEach(k=>add(k,'auto'));
+ if(want.size&&!V.fu)V.fu='3 days';
+ $('skip').textContent=red?'Red-flag symptom selected: auto medicines are paused.':skip.length?'Left out, decide yourself: '+skip.join(', '):''}
+const AD={'Plenty of fluids and rest':['General','GI','Respiratory'],'Steam inhalation and warm saline gargle':['Respiratory','ENT / eye'],'Light, home-cooked food; avoid spicy and outside food':['GI'],'Avoid heavy lifting; warm compress':['MSK / neuro'],'Keep the area clean and dry; do not share towels':['Skin'],'Drink water often; do not hold urine':['Urinary / gyn']};
+function add(k,src,auto){const old=V.rx.find(i=>i.k===k);if(old){if(src!=='auto')delete old.src;return}if(auto&&flags(k)[0].length)return F[k].n;V.rx.push({k,f:F[k].f,n:F[k].days,src})}
+function apply(i){const[n,ad,pd,tests,adv]=B[i];const old=V.dis===null?'':B[V.dis][0];V.dis=+i;V.off=[];V.rx=V.rx.filter(x=>x.src!=='auto');
+ if(!$('dx').value||$('dx').value===old)$('dx').value=n;if(tests)V.inv=[...new Set([...V.inv,...tests.split(',')])];if(adv&&!$('notes').value.includes(adv))$('notes').value+=adv+'. ';
+ if(!V.fu)V.fu='3 days';if(!$('auto').checked)(V.peds?pd:ad).split(' ').filter(Boolean).forEach(k=>add(k,'auto',true))}
+const btn=(a,v,l,on)=>`<button data-${a}="${esc(v)}" class="${on?'on':''}" aria-pressed="${!!on}">${esc(l)}</button>`;
+function drawRx(){$('rx').innerHTML=V.rx.map((it,i)=>{const[h,w]=flags(it.k);return`<div class="rx ${h.length?'bad':''}"><b>${esc(F[it.k].n)}</b> <button data-del="${i}" aria-label="Remove">✕</button><div class="row">${['d','f','n'].map(p=>`<input data-i="${i}" data-p="${p}" aria-label="${{d:'Dose',f:'Frequency',n:'Days'}[p]}" value="${esc(p==='d'?dz(it):it[p])}">`).join('')} days</div><div class="f">${esc(h.join('; '))}</div><div class="w">${esc(w.join('; '))}</div></div>`}).join('')||'No medicines yet. Pick a bundle or use quick add.';
+ const x=issues();if(x.length)$('rx').innerHTML+=`<div class="f">Check before printing: ${esc(x.join(' | '))}</div>`}
+function vitals(){const o=[],n=i=>+$(i).value||0,a=ageM(),[s,d]=$('bp').value.split('/').map(Number),T=n('temp'),H=n('hr'),R=n('rr'),P=n('spo2');
+ if(T>=103)o.push('High fever');if(T&&T<95)o.push('Hypothermia');if(P&&P<94)o.push('Low SpO2');
+ if(a!==null&&a<3&&T>=100.4)o.push('Fever under 3 months: urgent referral');
+ let hi=120,lo=50,rh=24;if(V.peds&&a!==null){[lo,hi,rh]=a<12?[100,160,a<2?60:50]:a<60?[80,140,40]:a<144?[70,120,30]:[60,100,24]}
+ if(H&&(H>hi||H<lo))o.push('Abnormal pulse');if(R>=rh)o.push('Fast breathing');if(!V.peds&&(s>=180||d>=110))o.push('Severe hypertension');if(!V.peds&&s&&s<90)o.push('Hypotension');
+ if(!V.peds&&a!==null&&a<144)o.push('Child in adult mode: switch to paediatric');if(V.peds&&a===null)o.push('Enter age for paediatric checks');
+ V.syms.filter(x=>SM[x].b==='!').forEach(x=>o.push(x+': assess or refer first'));$('vit').textContent=o.join(' | ')}
+function drawCalc(){const k=+$('ck').value,s=+$('cs').value;$('cout').textContent=k>0&&s>0?calc($('cd').value,k,s)+' per dose. Arithmetic only; check frequency, age and daily maximum.':'Enter mg/kg and strength.'}
+function draw(){autoRx();$('count').textContent=V.rx.length+' medicine(s)';
+ const g=new Set(V.syms.map(n=>SM[n].t));$('adv').innerHTML=Object.keys(AD).filter(a=>AD[a].some(t=>g.has(t))).map(a=>btn('adv',a,a,$('notes').value.includes(a))).join('');
+ $('peds').textContent=V.peds?'Paediatric mode':'Adult mode';$('peds').className=V.peds?'on':'';
+ $('alg').innerHTML=Object.entries(AL).map(([k,v])=>btn('al',k,v,V.al.includes(k))).join(' ');
+ $('tabs').innerHTML=['All',...Object.keys(S)].map(t=>btn('tab',t,t,t===tab)).join('');const q=$('q').value.toLowerCase();
+ $('chips').innerHTML=Object.keys(S).map(t=>{const x=Object.keys(SM).filter(n=>SM[n].t===t&&(q?n.toLowerCase().includes(q):tab==='All'||tab===t));return x.length?`<h3>${t}</h3>`+x.map(n=>btn('sym',n,n,V.syms.includes(n))).join(''):''}).join('')||'No match';
+ const c={};V.syms.forEach(n=>{const b=SM[n].b;if(b&&b!=='!')c[b]=(c[b]||0)+1});
+ $('sug').innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([i,n])=>btn('bun',i,`${B[i][0]} (${n})`)).join('');
+ $('dis').innerHTML=B.map((b,i)=>[b[0],i]).filter(([n])=>n.toLowerCase().includes(q)).map(([n,i])=>btn('bun',i,n,V.dis===i)).join('');
+ $('addons').innerHTML='Add-ons: '+'ors par pan bco ond cet cal ifa zn'.split(' ').map(k=>btn('add',k,'+ '+F[k].n)).join('');
+ $('inv').innerHTML='Tests: '+IV.map(x=>btn('inv',x,x,V.inv.includes(x))).join('');$('fu').innerHTML='Follow-up: '+FU.map(x=>btn('fu',x,x,V.fu===x)).join('');
+ drawRx();vitals();drawCalc();show()}
+const opt=(h,a)=>`<option value="">${h}</option>`+a.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('');
+const list=t=>Object.entries(F).filter(([,m])=>!t||m.t===t).map(([k,m])=>[k,m.n]);
+$('bundle').innerHTML=opt('Apply an OPD bundle',B.map((b,i)=>[i,b[0]]));$('qa').innerHTML=opt('+ Antibiotic tab',list('a'));$('qt').innerHTML=opt('+ Cream / ointment / gel',list('t'));$('qf').innerHTML=opt('+ All formulary',list());
+$('cd').innerHTML=Object.entries(F).filter(([,m])=>+m.k).map(([k,m])=>`<option value="${k}">${esc(m.n)}</option>`).join('');
+function preset(){const m=F[$('cd').value];$('ck').value=m.k;$('cs').value=m.s;drawCalc()}
+function record(){const r={...V,id:Date.now(),date:new Date().toISOString(),preg:$('preg').checked,lact:$('lact').checked};IDS.forEach(i=>r[i]=$(i).value);r.rx=V.rx.map(i=>({...i,d:dz(i)}));return r}
+function load(r){V={...fresh(),...r,rx:(r.rx||[]).filter(i=>F[i.k]).map(i=>({...i}))};IDS.forEach(i=>$(i).value=r[i]??(i==='sex'?'M':''));$('preg').checked=!!r.preg;$('lact').checked=!!r.lact;draw()}
+function ok(){if(!$('name').value.trim()&&!document.body.classList.contains('quick')){toast('Enter the patient’s name first.');return false}const x=issues();return!x.length||confirm('Unresolved warnings:\n\n'+x.join('\n')+'\n\nContinue anyway?')}
+function sheet(){const p=get(K.prof,PD),r=record();$('sheet').innerHTML=`<h2>${esc(p.clinic)}</h2><b>${esc(p.doctor)}</b><br>${esc(p.qual)}, Reg. No. ${esc(p.reg)}<br>${esc([p.address,p.phone,p.hours].filter(Boolean).join(' | '))}<hr>
+<p><b>${esc(r.name||'Name: ________')}</b>, ${esc(r.age||0)} y ${esc(r.mon||0)} m, ${esc(r.sex)}${r.wt?', '+esc(r.wt)+' kg':''}. Date: ${new Date().toLocaleDateString('en-IN')}<br>Allergies: ${esc(r.al.map(a=>AL[a]).join(', ')||'none recorded')}${r.preg?'. Pregnant':''}${r.lact?'. Lactating':''}<br>${esc([['Temp',r.temp],['Pulse',r.hr],['RR',r.rr],['BP',r.bp],['SpO2',r.spo2]].filter(x=>x[1]).map(x=>x.join(' ')).join(', '))}</p>
+${r.syms.some(n=>SM[n]?.b==='!')?'<p><b>URGENT REFERRAL advised: '+esc(r.syms.filter(n=>SM[n]?.b==='!').join(', '))+'</b></p>':''}<p><b>Complaints:</b> ${esc(r.syms.join(', '))}<br><b>Diagnosis:</b> ${esc(r.dx)}</p><h2>℞</h2><table><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Days</th></tr>${r.rx.map(i=>`<tr><td>${esc(F[i.k].n.replace(' ★',''))}</td><td>${esc(i.d)}</td><td>${esc(i.f)}</td><td>${esc(i.n)}</td></tr>`).join('')}</table>
+<p><b>Tests:</b> ${esc(r.inv.join(', '))}<br><b>Advice:</b> ${esc(r.notes)}<br><b>Follow-up:</b> ${esc(r.fu)}</p><p>Return at once for breathing difficulty, chest pain, fits, drowsiness, bleeding, or if unable to drink.</p><p style="margin-top:50px;text-align:right">Signature</p>`}
+function show(){sheet();$('live').innerHTML=$('sheet').innerHTML}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const storageOK=()=>{try{localStorage.setItem('v9_javia_test','1');const v=localStorage.getItem('v9_javia_test')==='1';localStorage.removeItem('v9_javia_test');return v}catch{return false}};
+const web=/^https?:$/.test(location.protocol);let swState=web?'no service worker':'local file',prompt_;
+function health(){const ready=!web||navigator.serviceWorker?.controller;const b=get(K.bak,null);$('health').textContent=`Offline: ${ready?'ready ('+(web?'cached':'local file')+')':'NOT ready, save the file'} | Storage: ${storageOK()?'OK':'FAILED'} | Last backup: ${b?new Date(b).toLocaleDateString('en-IN'):'never'}`}
+function modal(m){const d=$('dc');
+ if(m==='install')d.innerHTML=`<h2>Install / offline</h2><p>Most reliable: save this file on the device and open that copy. It needs no internet.</p><p>Hosted copy: keep sw.js beside it on an https site, load once online, then install. Status: ${esc(swState)}.</p><p>A saved file and a hosted copy keep separate records. Move them with backup / restore.</p><div class="row"><button data-act="inst">Install app</button><button data-act="exp">Export offline HTML</button></div>`;
+ if(m==='backup')d.innerHTML=`<h2>Backup / restore</h2><p class="w">Backup files hold patient data. Store them privately.</p><div class="row"><button data-act="bak">Download JSON backup</button><label>Restore <input type="file" id="file" accept=".json"></label><button data-act="test">Test offline storage</button><button data-act="reset">Reset v9 storage</button></div>`;
+ if(m==='log')d.innerHTML='<h2>Trial log</h2><button data-act="csv">Export CSV</button>'+(get(K.log,[]).map(r=>`<div class="rx">${esc(r.date.slice(0,10))} <b>${esc(r.name)}</b> ${esc(r.dx)}<br><button data-load="${r.id}">Reload</button> <button data-rm="${r.id}">Delete</button></div>`).join('')||'<p>No saved visits yet.</p>');
+ if(m==='prof'){const p=get(K.prof,PD);d.innerHTML='<h2>Clinic profile</h2>'+Object.keys(PD).map(k=>`<label>${k}<br><input id="p_${k}" value="${esc(p[k])}" style="width:100%"></label><br>`).join('')+'<button data-act="psave">Save profile</button>'}
+ if(!$('dlg').open)$('dlg').showModal()}
+const A={
+ inst(){if(prompt_)prompt_.prompt();else toast('Use the browser menu: Install app or Add to Home screen.')},
+ exp(){dl('ClinicAssist_Rex_v9_javia.html',SRC,'text/html')},
+ bak(){const now=Date.now();dl('v9_javia_backup_'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify({app:'v9_javia',log:get(K.log,[]),profile:get(K.prof,PD)}),'application/json');set(K.bak,now);health()},
+ test(){toast(storageOK()?'Storage write, read and delete: OK':'Storage is not working in this browser.')},
+ reset(){if(!confirm('Delete all v9 records and profile from this device?'))return;try{Object.values(K).forEach(k=>localStorage.removeItem(k))}catch{}health();toast('v9 storage reset.')},
+ csv(){const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return'"'+v.replace(/"/g,'""')+'"'};const rows=[['date','name','age','sex','weight','diagnosis','medicines','tests','follow_up'],...get(K.log,[]).map(r=>[r.date,r.name,r.age,r.sex,r.wt,r.dx,r.rx.map(i=>`${F[i.k]?.n||i.k} ${i.d} ${i.f} x${i.n}`).join('; '),r.inv.join('; '),r.fu])];dl('v9_javia_log.csv','\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')},
+ psave(){const p={};Object.keys(PD).forEach(k=>p[k]=$('p_'+k).value);if(set(K.prof,p))toast('Profile saved.')}};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(b.id==='full'){const q=document.body.classList.toggle('quick');b.textContent=q?'Show all options':'Simple view';return}if(d.m)return modal(d.m);if(d.act)return A[d.act]();if(b.id==='x')return $('dlg').close();
+ if(d.load){load(get(K.log,[]).find(r=>r.id==d.load));return $('dlg').close()}
+ if(d.rm){if(confirm('Delete this visit?')){set(K.log,get(K.log,[]).filter(r=>r.id!=d.rm));modal('log')}return}
+ if(b.id==='peds'){V.peds=!V.peds;V.rx.forEach(i=>delete i.d)}
+ else if(d.al)V.al=V.al.includes(d.al)?V.al.filter(x=>x!==d.al):[...V.al,d.al];
+ else if(d.tab){tab=d.tab;$('q').value=''}
+ else if(d.sym){const n=d.sym;V.syms=V.syms.includes(n)?V.syms.filter(x=>x!==n):[...V.syms,n];V.off=V.off.filter(k=>!(AU[n]||[]).includes(k))}
+ else if(d.adv){const t=$('notes');t.value=t.value.includes(d.adv)?t.value.replace(d.adv+'. ',''):t.value+d.adv+'. '}
+ else if(b.id==='clr'){V.dis=null;V.syms=[];V.off=[];V.rx=V.rx.filter(i=>i.src!=='auto')}
+ else if(b.id==='rep'){const nm=$('name').value.trim().toLowerCase(),o=nm&&get(K.log,[]).find(x=>x.name.trim().toLowerCase()===nm);if(!o)return toast('No saved visit under this name.');if(!confirm('Copy medicines from '+o.date.slice(0,10)+'? Confirm it is the same patient.'))return;o.rx.filter(i=>F[i.k]).forEach(i=>add(i.k));$('dx').value=o.dx;toast('Copied. Doses recalculated for today; check each one.')}
+ else if(d.bun){if(V.dis===+d.bun){if($('dx').value===B[V.dis][0])$('dx').value='';V.dis=null;V.rx=V.rx.filter(i=>i.src!=='auto')}else apply(d.bun)}else if(d.add)add(d.add);else if(d.del){const[x]=V.rx.splice(d.del,1);if(x.src==='auto')V.off.push(x.k)}
+ else if(d.inv)V.inv=V.inv.includes(d.inv)?V.inv.filter(x=>x!==d.inv):[...V.inv,d.inv];
+ else if(d.fu)V.fu=V.fu===d.fu?'':d.fu;
+ else if(b.id==='new'){if(confirm('Clear this patient?'))load({});return}
+ else if(b.id==='save'){if(ok()&&set(K.log,[record(),...get(K.log,[])]))toast('Visit saved.');return}
+ else if(b.id==='print'){if(ok()){sheet();print()}return}
+ else return;draw()});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.p){V.rx[d.i][d.p]=t.value;delete V.rx[d.i].src;return}
+ if(['wt','age','mon'].includes(t.id)){V.rx.forEach(i=>delete i.d);draw()}else if(['q','preg','lact','auto'].includes(t.id))draw();else if(['temp','hr','rr','bp','spo2'].includes(t.id))vitals();else if(t.id==='ck'||t.id==='cs')drawCalc()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.p)return drawRx();if(t.id==='cd')return preset();
+ if(['bundle','qa','qt','qf'].includes(t.id)&&t.value){t.id==='bundle'?apply(t.value):add(t.value);t.value='';draw()}
+ if(t.id==='file'&&t.files[0])t.files[0].text().then(x=>{const j=JSON.parse(x);if(j.app!=='v9_javia'||!Array.isArray(j.log)||!j.log.every(r=>r&&Number.isFinite(r.id)&&typeof r.date==='string'&&Array.isArray(r.rx)&&Array.isArray(r.inv)))throw 0;if(!confirm('Replace current log and profile with this backup?'))return;if(set(K.log,j.log)&&set(K.prof,{...PD,...j.profile})){health();toast('Backup restored.')}}).catch(()=>toast('Not a valid v9 backup. Nothing changed.'))});
+['input','change','click'].forEach(e=>document.addEventListener(e,show));
+if(web){const icon="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0b5d66"/><path d="M208 96h96v112h112v96H304v112h-96V304H96v-96h112z" fill="#fff"/></svg>');
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt_=e});
+ // browsers reject blob: service workers, so a same-origin sw.js is required
+ navigator.serviceWorker?.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{swState='service worker active';r.active.postMessage(location.href);health()}).catch(()=>{swState='sw.js not found or blocked';health()});
+ navigator.serviceWorker?.addEventListener('controllerchange',health)}
+load({});preset();health();
+</script></body></html>
