@@ -24,12 +24,12 @@ dialog{border:1px solid var(--l);border-radius:8px;max-width:520px;width:94%}tex
 <input id="name" placeholder="Name (optional)"><button id="rep">Repeat last visit</button><input id="age" type="number" min="0" placeholder="Age (yr)"><input id="mon" type="number" min="0" max="11" placeholder="+ months"><select id="sex"><option>M</option><option>F</option><option>Other</option></select><input id="wt" type="number" min="0" step="0.1" placeholder="Weight kg"></div>
 <div class="row"><input id="temp" type="number" step="0.1" placeholder="Temp °F"><input id="hr" type="number" placeholder="Pulse"><input id="rr" type="number" placeholder="RR"><input id="bp" placeholder="BP 120/80"><input id="spo2" type="number" placeholder="SpO2 %"></div>
 <div class="row"><label><input type="checkbox" id="preg"> Pregnant</label><label><input type="checkbox" id="lact"> Lactating</label></div>
-<div class="row">Allergies: <span id="alg"></span></div><div id="vit" class="f" aria-live="assertive"></div></section>
+<div class="row">Allergies: <span id="alg"></span></div><div id="vit" class="f" aria-live="assertive"></div><div id="er"></div></section>
 <section><h2>Signs and symptoms</h2><input id="q" type="search" placeholder="Search disease or symptom" style="width:100%"><h3>Diagnosis: one tap for a full prescription</h3><div class="row" id="dis"></div><div class="row" id="tabs"></div><div class="row" id="chips"></div>
 <label><input type="checkbox" id="auto" checked> <b>Auto mode</b>: tap symptoms, medicines fill in (no antibiotics)</label> <button id="clr">Clear symptoms</button><div id="skip" class="w"></div><div class="row" id="sug"></div></section>
 <section><h2>Prescription</h2><select id="bundle"></select>
 <div class="row"><select id="qa"></select><select id="qt"></select><select id="qf"></select></div>
-<div class="row" id="addons"></div><div id="rx"></div></section>
+<div class="row" id="addons"></div><div class="row"><select id="qc"></select></div><div class="row"><select id="xr"></select><select id="us"></select><select id="side" aria-label="Side"><option value="">No side</option><option>Right</option><option>Left</option><option>Both</option></select></div><div class="row" id="img"></div><div id="rx"></div></section>
 <section><h2>mg/kg calculator</h2><div class="row"><select id="cd"></select><label>mg/kg/dose <input id="ck" type="number" step="0.01"></label><label>mg per 5 mL <input id="cs" type="number" step="0.1"></label></div><div id="cout" aria-live="polite"></div></section>
 <section><h2>Plan</h2><div class="row" id="inv"></div><div class="row" id="fu"></div><input id="dx" placeholder="Diagnosis" style="width:100%"><div class="row" id="adv"></div><textarea id="notes" placeholder="Advice / notes"></textarea>
 </section>
@@ -93,7 +93,47 @@ per|Permethrin 5% cream|t||neck to toes, wash off after 8–12 h|once, repeat in
 clm|Calamine lotion|t||apply|TDS|7|=apply|||0||
 hyd|Hydrocortisone 1% cream|t||apply thinly|BD|5|=apply thinly|||3|C|
 dgel|Diclofenac gel|t|N|apply|TDS|5|||||C|
-moi|Moisturising cream|t||apply|BD|14|=apply|||0||`.trim().split('\n').forEach(l=>{const[id,n,t,c,d,f,days,k,s,max,min,p,lc]=l.split('|');F[id]={n,t,c,d,f,days,k,s:+s||0,max:+max||0,min:min===''?null:+min,p,l:lc}});
+moi|Moisturising cream|t||apply|BD|14|=apply|||0||
+aml|Amlodipine|o||5 mg|OD|30|||||C|C
+tel|Telmisartan|o||40 mg|OD|30|||||A|C
+mtf|Metformin|o||500 mg|BD with food|30|||||C|C
+glm|Glimepiride|o||1 mg|OD before breakfast|30|||||A|A
+los|Losartan|o||50 mg|OD|30|||||A|C
+olm|Olmesartan|o||20 mg|OD|30|||||A|C
+ram|Ramipril|o||2.5 mg|OD|30|||||A|C
+ena|Enalapril|o||5 mg|OD|30|||||A|C
+cil|Cilnidipine|o||10 mg|OD|30|||||A|C
+nif|Nifedipine SR|o||20 mg|BD|30|||||C|C
+chl|Chlorthalidone|o||12.5 mg|OD|30|||||C|C
+hct|Hydrochlorothiazide|o||12.5 mg|OD|30|||||C|C
+fur|Furosemide|o||20 mg|OD|30|||||C|C
+spi|Spironolactone|o||25 mg|OD|30|||||A|C
+met_s|Metoprolol succinate|o||25 mg|OD|30|||||C|C
+ate|Atenolol|o||25 mg|OD|30|||||A|C
+bis|Bisoprolol|o||2.5 mg|OD|30|||||C|C
+neb|Nebivolol|o||5 mg|OD|30|||||C|C
+car|Carvedilol|o||6.25 mg|BD|30|||||C|C
+lab|Labetalol|o||100 mg|BD|30||||||
+mdp|Methyldopa|o||250 mg|BD|30||||||
+clon|Clonidine|o||0.1 mg|BD|30|||||C|C
+praz|Prazosin XL|o||2.5 mg|HS|30|||||C|C
+hyd_z|Hydralazine|o||25 mg|BD|30|||||C|C
+gli|Gliclazide MR|o||30 mg|OD before breakfast|30|||||A|A
+glp|Glipizide|o||5 mg|OD before breakfast|30|||||A|C
+rep|Repaglinide|o||0.5 mg|TDS before meals|30|||||A|A
+pio|Pioglitazone|o||15 mg|OD|30|||||A|A
+sit|Sitagliptin|o||100 mg|OD|30|||||A|C
+vil|Vildagliptin|o||50 mg|BD|30|||||A|C
+lin|Linagliptin|o||5 mg|OD|30|||||A|C
+ten|Teneligliptin|o||20 mg|OD|30|||||A|C
+dap|Dapagliflozin|o||10 mg|OD|30|||||A|A
+emp|Empagliflozin|o||10 mg|OD|30|||||A|A
+vog|Voglibose|o||0.2 mg|TDS with meals|30|||||C|C
+aca|Acarbose|o||25 mg|TDS with meals|30|||||C|C
+sem|Semaglutide oral|o||3 mg|OD empty stomach|30|||||A|A
+insr|Insulin regular|o||SPECIFY DOSE|before meals|30||||||
+insn|Insulin NPH|o||SPECIFY DOSE|as advised|30||||||
+insg|Insulin glargine|o||SPECIFY DOSE|OD|30|||||C|C`.trim().split('\n').forEach(l=>{const[id,n,t,c,d,f,days,k,s,max,min,p,lc]=l.split('|');F[id]={n,t,c,d,f,days,k,s:+s||0,max:+max||0,min:min===''?null:+min,p,l:lc}});
 // name | adult | paediatric
 const B=`Viral fever|par cet ors bco|par cet ors bco
 Common cold / URTI|par cet sln amb|par cet sln bco
@@ -132,9 +172,10 @@ Dry skin|moi|moi
 Suspected dengue|par ors|par ors|CBC,Dengue NS1/IgM|No NSAIDs or aspirin; return for bleeding, pain abdomen or drowsiness
 Suspected malaria|par|par|Malaria test,CBC|Treat by test result and national guideline
 Suspected typhoid|par ors|par ors|CBC,Typhoid test|Choose antibiotic after assessment
-Hypertension|||Creatinine,ECG,Urine R/M|Low salt, daily activity; recheck BP
-Type 2 diabetes|||RBS,Creatinine,Urine R/M|Diet and activity; review reports
-Suspected tuberculosis|||Chest X-ray,CBC|Sputum test and referral under national TB programme`.split('\n').map(l=>l.split('|'));
+Hypertension|aml||Creatinine,ECG,Urine R/M,RBS|Low salt, daily activity; recheck BP
+Type 2 diabetes|mtf||HbA1c,RBS,Creatinine,Urine R/M|Diet and activity; review reports
+Suspected tuberculosis|||Chest X-ray,CBC|Sputum test and referral under national TB programme
+Hypertension with diabetes|tel mtf||HbA1c,RBS,Creatinine,Urine R/M,ECG|Low salt and diabetic diet; daily activity; recheck BP and sugar`.split('\n').map(l=>l.split('|'));
 // symptom:bundle index ("!" = red flag, assess first)
 const S={General:'Fever:0,Body ache:0,Chills:0,Fatigue:0,Loss of appetite:0,Headache:16,Dizziness:,Night sweats:!,Weakness:,Dehydration:8',
 Respiratory:'Cough (dry):5,Cough (wet):5,Runny nose:1,Blocked nose:1,Sneezing:7,Sore throat:2,Wheeze:6,Breathlessness:!,Chest pain:!',
@@ -165,9 +206,12 @@ function flags(id){const m=F[id],h=[],w=[],a=ageM();
  if(V.al.includes(m.c))h.push('ALLERGY: '+AL[m.c]);if(m.c==='C'&&V.al.includes('P'))w.push('Cephalosporin with penicillin allergy: check reaction history');
  for(const[on,v,t]of[[$('preg').checked,m.p,'pregnancy'],[$('lact').checked,m.l,'lactation']])if(on&&v)(v==='A'?h:w).push((v==='A'?'Avoid in ':'Check safety in ')+t);
  if(V.peds){if(m.c==='Q'&&m.t==='a'||m.c==='T')h.push('Not for routine paediatric use');if(a!==null&&m.min!==null&&a<m.min)h.push('Below minimum age ('+m.min+' months)')}
- if(m.c==='N'&&V.syms.includes('Fever'))w.push('Exclude dengue before an NSAID');return[h,w]}
+ if(m.c==='N'&&V.syms.includes('Fever'))w.push('Exclude dengue before an NSAID');if(NOTE[GP[id]])w.push(NOTE[GP[id]]);return[h,w]}
 function dz(it){return it.d??dose(it.k)}
-function issues(){const o=[];V.rx.forEach(it=>{const h=flags(it.k)[0];if(/SPECIFY|ENTER/.test(dz(it)))h.push('Dose missing');h.forEach(x=>o.push(F[it.k].n+': '+x))});
+const GP={'los': 'arb', 'olm': 'arb', 'ram': 'ace', 'ena': 'ace', 'cil': 'ccb', 'nif': 'ccb', 'chl': 'thz', 'hct': 'thz', 'fur': 'loop', 'spi': 'mra', 'met_s': 'bb', 'ate': 'bb', 'bis': 'bb', 'neb': 'bb', 'car': 'bb', 'lab': 'bb', 'mdp': 'cen', 'clon': 'cen', 'praz': 'alpha', 'hyd_z': 'vaso', 'gli': 'su', 'glp': 'su', 'rep': 'su', 'pio': 'tzd', 'sit': 'dpp', 'vil': 'dpp', 'lin': 'dpp', 'ten': 'dpp', 'dap': 'sglt', 'emp': 'sglt', 'vog': 'agi', 'aca': 'agi', 'sem': 'glp1', 'insr': 'ir', 'insn': 'in', 'insg': 'ig', 'aml': 'ccb', 'tel': 'arb', 'mtf': 'big', 'glm': 'su'};
+const NOTE={arb:'Check creatinine and potassium',ace:'Check creatinine and potassium; watch cough, angioedema',thz:'Check sodium, potassium, sugar',loop:'Check electrolytes and kidney function',mra:'Check potassium',bb:'Avoid in asthma, heart block or slow pulse',cen:'Do not stop suddenly',su:'Hypoglycaemia risk',tzd:'Avoid in heart failure or bladder cancer',dpp:'Check kidney dose',sglt:'Check kidney function; genital infection, ketoacidosis',big:'Check eGFR; avoid if below 30',glp1:'Avoid with medullary thyroid cancer history or pancreatitis',ir:'Hypoglycaemia risk; write units',in:'Hypoglycaemia risk; write units',ig:'Hypoglycaemia risk; write units'};
+function clash(){const g=V.rx.map(i=>GP[i.k]).filter(Boolean),o=[];if(g.includes('ace')&&g.includes('arb'))o.push('ACE inhibitor with ARB: do not combine');if(g.some((x,i)=>g.indexOf(x)!==i))o.push('Two medicines of the same class');if(g.includes('dpp')&&g.includes('glp1'))o.push('DPP-4 inhibitor with GLP-1 medicine: do not combine');return o}
+function issues(){const o=clash();V.rx.forEach(it=>{const h=flags(it.k)[0];if(/SPECIFY|ENTER/.test(dz(it)))h.push('Dose missing');h.forEach(x=>o.push(F[it.k].n+': '+x))});
  if(V.rx.filter(i=>F[i.k].c==='N'&&F[i.k].t==='o').length>1)o.push('Two oral NSAIDs');if(V.rx.filter(i=>F[i.k].t==='a').length>1)o.push('More than one antibiotic: confirm intended');return o}
 const AU=Object.fromEntries(`Fever:par,Body ache:par,Chills:par,Fatigue:bco,Loss of appetite:bco,Headache:par,Weakness:bco,Dehydration:ors,Cough (dry):dxm,Cough (wet):amb,Runny nose:cet,Blocked nose:sln,Sneezing:cet,Sore throat:par chx,Wheeze:sal,Ear pain:par,Facial pain:par sln,Pain swallowing:par chx,Itchy eyes:lub cet,Mouth ulcer:chx,Toothache:par,Loose stools:ors zn,Vomiting:ond ors,Nausea:ond,Blood/mucus in stool:ors,Heartburn:pan antc,Abdominal cramps:dic,Bloating:antc,Constipation:lac,Worms / anal itch:alb,Burning urination:alk par,Painful periods:mef,Back pain:par dgel,Neck pain:par dgel,Joint pain:par,Knee pain:par dgel,Sprain:par dgel,Migraine-like pain:par,Itching:cet,Hives:cet,Boil:mup par,Infected wound:mup,Pus discharge:mup,Ring-shaped rash:clo,Groin itch:clo,Night-time itching:cet clm,Dry skin:moi,Minor burn:ssd par,Red eye:lub,Eye discharge:lub,Frequency:alk,Urgency:alk,Lower abdominal pain:par,Sciatica pain:ace pan dgel,Allergic pain / swelling / itch:cet clm`.split(',').map(x=>{const[n,k]=x.split(':');return[n,k.split(' ')]}));
 function autoRx(){$('skip').textContent='';if(!$('auto').checked)return;const red=V.syms.some(n=>SM[n].b==='!'),skip=[];
@@ -184,11 +228,26 @@ const AD={'Plenty of fluids and rest':['General','GI','Respiratory'],'Steam inha
 function add(k,src,auto){const old=V.rx.find(i=>i.k===k);if(old){if(src!=='auto')delete old.src;return}if(auto&&flags(k)[0].length)return F[k].n;V.rx.push({k,f:F[k].f,n:F[k].days,src})}
 function apply(i){const[n,ad,pd,tests,adv]=B[i];const old=V.dis===null?'':B[V.dis][0];V.dis=+i;V.off=[];V.rx=V.rx.filter(x=>x.src!=='auto');
  if(!$('dx').value||$('dx').value===old)$('dx').value=n;if(tests)V.inv=[...new Set([...V.inv,...tests.split(',')])];if(adv&&!$('notes').value.includes(adv))$('notes').value+=adv+'. ';
- if(!V.fu)V.fu='3 days';if(!$('auto').checked)(V.peds?pd:ad).split(' ').filter(Boolean).forEach(k=>add(k,'auto',true))}
+ if(!V.fu)V.fu=/tension|diabetes/i.test(n)?'15 days':'3 days';if(!$('auto').checked)(V.peds?pd:ad).split(' ').filter(Boolean).forEach(k=>add(k,'auto',true))}
 const btn=(a,v,l,on)=>`<button data-${a}="${esc(v)}" class="${on?'on':''}" aria-pressed="${!!on}">${esc(l)}</button>`;
 function drawRx(){$('rx').innerHTML=V.rx.map((it,i)=>{const[h,w]=flags(it.k);return`<div class="rx ${h.length?'bad':''}"><b>${esc(F[it.k].n)}</b> <button data-del="${i}" aria-label="Remove">✕</button><div class="row">${['d','f','n'].map(p=>`<input data-i="${i}" data-p="${p}" aria-label="${{d:'Dose',f:'Frequency',n:'Days'}[p]}" value="${esc(p==='d'?dz(it):it[p])}">`).join('')} days</div><div class="f">${esc(h.join('; '))}</div><div class="w">${esc(w.join('; '))}</div></div>`}).join('')||'No medicines yet. Pick a bundle or use quick add.';
  const x=issues();if(x.length)$('rx').innerHTML+=`<div class="f">Check before printing: ${esc(x.join(' | '))}</div>`}
-function vitals(){const o=[],n=i=>+$(i).value||0,a=ageM(),[s,d]=$('bp').value.split('/').map(Number),T=n('temp'),H=n('hr'),R=n('rr'),P=n('spo2');
+const ER={
+'Lip or throat swelling':()=>`Anaphylaxis (airway, breathing or BP affected): adrenaline 1 mg/mL IM, outer thigh, NOW. ${an()} Repeat after 5 min if no better. Lie flat, oxygen, IV saline (child 10 mL/kg). Call ambulance.`,
+'Chest pain':()=>(kid()?'Child: no aspirin. ':V.al.includes('N')?'NSAID allergy recorded: check before any aspirin. ':'Suspected heart attack: aspirin 300 mg chewed, unless bleeding or dissection suspected. ')+'ECG, monitor BP and SpO2, oxygen only if SpO2 below 94%. Ambulance now; do not delay transfer.',
+'Breathlessness':()=>`Sit upright, check SpO2, oxygen to 94–98% (COPD 88–92%). If wheeze: salbutamol nebuliser ${kid()?'2.5':'5'} mg. Examine for heart failure, pneumothorax, anaphylaxis. Refer urgently.`,
+'Convulsion':()=>`Recovery position, airway, oxygen, check glucose, note time. If over 5 min: midazolam buccal or intranasal 0.3 mg/kg, max 10 mg${+$('wt').value>0?' (today: '+Math.round(Math.min(.3*$('wt').value,10)*10)/10+' mg)':''}; repeat once after 5 min. Refer. ${$('preg').checked?'PREGNANT: treat as eclampsia, magnesium sulphate 4 g IV slowly plus 5 g IM in each buttock, refer now.':''}`,
+'Limb weakness':()=>'Possible stroke: note time last well, check glucose, nil by mouth. No aspirin before brain scan. Do not rush to lower BP. Send to stroke centre now.',
+'Black stool':()=>'Possible GI bleed: nil by mouth, IV line, saline if low BP or fast pulse, stop NSAIDs and aspirin. Refer urgently.',
+'Blood in urine':()=>'Check BP, pulse, urine routine and pregnancy where relevant. Heavy bleeding, clots, retention or injury: refer now. Otherwise urgent urology review.',
+'Flank pain':()=>'Check temperature, BP, urine and pregnancy. Fever, one kidney, no urine or pregnancy: refer now. Otherwise analgesic by your choice and ultrasound.',
+'Missed period':()=>'Urine pregnancy test first. Positive with pain, bleeding or fainting: suspect ectopic, IV line, refer now. Avoid unsafe medicines until pregnancy is excluded.',
+'Saddle numbness / bladder loss':()=>'Possible cauda equina: emergency MRI and spine surgery referral today. Do not send home.',
+'Night sweats':()=>'Not an emergency by itself: check weight loss, nodes, fever; CBC, chest X-ray, sputum for TB. Refer if persistent.'};
+const kid=()=>V.peds||(ageM()!==null&&ageM()<144);
+function an(){const a=ageM();if(a===null)return V.peds?'Dose by age: under 6 months 0.1–0.15 mL; 6 months–5 years 0.15 mL; 6–11 years 0.3 mL; 12+ 0.5 mL.':'Adult: 0.5 mL (500 mcg).';return`Dose for this age: ${a<6?'0.1–0.15':a<72?'0.15':a<144?'0.3':'0.5'} mL.`}
+function emergency(){$('er').innerHTML=V.syms.filter(n=>ER[n]).map(n=>`<div class="rx bad"><b>${esc(n)}: first aid and referral</b><br>${esc(ER[n]())}</div>`).join('')}
+function vitals(){emergency();const o=[],n=i=>+$(i).value||0,a=ageM(),[s,d]=$('bp').value.split('/').map(Number),T=n('temp'),H=n('hr'),R=n('rr'),P=n('spo2');
  if(T>=103)o.push('High fever');if(T&&T<95)o.push('Hypothermia');if(P&&P<94)o.push('Low SpO2');
  if(a!==null&&a<3&&T>=100.4)o.push('Fever under 3 months: urgent referral');
  let hi=120,lo=50,rh=24;if(V.peds&&a!==null){[lo,hi,rh]=a<12?[100,160,a<2?60:50]:a<60?[80,140,40]:a<144?[70,120,30]:[60,100,24]}
@@ -206,19 +265,22 @@ function draw(){autoRx();$('count').textContent=V.rx.length+' medicine(s)';
  $('sug').innerHTML=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([i,n])=>btn('bun',i,`${B[i][0]} (${n})`)).join('');
  $('dis').innerHTML=B.map((b,i)=>[b[0],i]).filter(([n])=>n.toLowerCase().includes(q)).map(([n,i])=>btn('bun',i,n,V.dis===i)).join('');
  $('addons').innerHTML='Add-ons: '+'ors par pan bco ond cet cal ifa zn'.split(' ').map(k=>btn('add',k,'+ '+F[k].n)).join('');
- $('inv').innerHTML='Tests: '+IV.map(x=>btn('inv',x,x,V.inv.includes(x))).join('');$('fu').innerHTML='Follow-up: '+FU.map(x=>btn('fu',x,x,V.fu===x)).join('');
+ $('inv').innerHTML='Tests: '+IV.map(x=>btn('inv',x,x,V.inv.includes(x))).join('');$('img').innerHTML=V.inv.filter(x=>/^(X-ray|USG) /.test(x)).map(x=>btn('inv',x,x+' ✕',true)).join('');$('fu').innerHTML='Follow-up: '+FU.map(x=>btn('fu',x,x,V.fu===x)).join('');
  drawRx();vitals();drawCalc();show()}
 const opt=(h,a)=>`<option value="">${h}</option>`+a.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('');
 const list=t=>Object.entries(F).filter(([,m])=>!t||m.t===t).map(([k,m])=>[k,m.n]);
-$('bundle').innerHTML=opt('Apply an OPD bundle',B.map((b,i)=>[i,b[0]]));$('qa').innerHTML=opt('+ Antibiotic tab',list('a'));$('qt').innerHTML=opt('+ Cream / ointment / gel',list('t'));$('qf').innerHTML=opt('+ All formulary',list());
+$('bundle').innerHTML=opt('Apply an OPD bundle',B.map((b,i)=>[i,b[0]]));$('qa').innerHTML=opt('+ Antibiotic tab',list('a'));$('qt').innerHTML=opt('+ Cream / ointment / gel',list('t'));$('qf').innerHTML=opt('+ All formulary',list());$('qc').innerHTML=opt('+ BP / diabetes medicine',Object.keys(GP).map(k=>[k,F[k].n]));
 $('cd').innerHTML=Object.entries(F).filter(([,m])=>+m.k).map(([k,m])=>`<option value="${k}">${esc(m.n)}</option>`).join('');
+const XR=['Chest PA view', 'Chest AP view', 'Chest lateral view', 'Abdomen erect', 'Abdomen supine', 'KUB', 'PNS Water’s view', 'Skull AP and lateral', 'Nasal bone lateral', 'Mandible PA and oblique', 'Cervical spine AP and lateral', 'Cervical spine oblique', 'Dorsal spine AP and lateral', 'LS spine AP and lateral', 'LS spine flexion and extension', 'Pelvis with both hips AP', 'Hip AP and frog-leg lateral', 'Shoulder AP and axillary', 'Clavicle AP', 'Arm AP and lateral', 'Elbow AP and lateral', 'Forearm AP and lateral', 'Wrist PA and lateral', 'Scaphoid views', 'Hand PA and oblique', 'Finger AP and lateral', 'Thigh AP and lateral', 'Knee AP and lateral (standing)', 'Knee skyline view', 'Leg AP and lateral', 'Ankle AP, lateral and mortise', 'Foot AP and oblique', 'Heel axial and lateral'],US=['Abdomen', 'Abdomen and pelvis', 'KUB with post-void residual urine', 'KUB and prostate', 'Pelvis (transabdominal)', 'Transvaginal (TVS)', 'Obstetric early pregnancy', 'Obstetric NT scan (11–14 weeks)', 'Obstetric anomaly scan (18–20 weeks)', 'Obstetric growth with Doppler', 'Neck / thyroid', 'Breast', 'Scrotum with Doppler', 'Inguinal region', 'Soft tissue / local part', 'Chest for pleural effusion', 'Venous Doppler lower limb', 'Arterial Doppler lower limb', 'Carotid Doppler'];
+document.getElementById('xr').innerHTML=opt('+ X-ray view',XR.map(x=>[x,x]));$('us').innerHTML=opt('+ USG / Doppler',US.map(x=>[x,x]));
+document.addEventListener('change',e=>{const t=e.target;if(!['xr','us'].includes(t.id)||!t.value)return;const s=$('side').value,n=(t.id==='xr'?'X-ray ':'USG ')+t.value+(s?' ('+s+')':'');if(!V.inv.includes(n))V.inv.push(n);t.value='';draw()});
 function preset(){const m=F[$('cd').value];$('ck').value=m.k;$('cs').value=m.s;drawCalc()}
 function record(){const r={...V,id:Date.now(),date:new Date().toISOString(),preg:$('preg').checked,lact:$('lact').checked};IDS.forEach(i=>r[i]=$(i).value);r.rx=V.rx.map(i=>({...i,d:dz(i)}));return r}
 function load(r){V={...fresh(),...r,rx:(r.rx||[]).filter(i=>F[i.k]).map(i=>({...i}))};IDS.forEach(i=>$(i).value=r[i]??(i==='sex'?'M':''));$('preg').checked=!!r.preg;$('lact').checked=!!r.lact;draw()}
 function ok(){if(!$('name').value.trim()&&!document.body.classList.contains('quick')){toast('Enter the patient’s name first.');return false}const x=issues();return!x.length||confirm('Unresolved warnings:\n\n'+x.join('\n')+'\n\nContinue anyway?')}
 function sheet(){const p=get(K.prof,PD),r=record();$('sheet').innerHTML=`<h2>${esc(p.clinic)}</h2><b>${esc(p.doctor)}</b><br>${esc(p.qual)}, Reg. No. ${esc(p.reg)}<br>${esc([p.address,p.phone,p.hours].filter(Boolean).join(' | '))}<hr>
 <p><b>${esc(r.name||'Name: ________')}</b>, ${esc(r.age||0)} y ${esc(r.mon||0)} m, ${esc(r.sex)}${r.wt?', '+esc(r.wt)+' kg':''}. Date: ${new Date().toLocaleDateString('en-IN')}<br>Allergies: ${esc(r.al.map(a=>AL[a]).join(', ')||'none recorded')}${r.preg?'. Pregnant':''}${r.lact?'. Lactating':''}<br>${esc([['Temp',r.temp],['Pulse',r.hr],['RR',r.rr],['BP',r.bp],['SpO2',r.spo2]].filter(x=>x[1]).map(x=>x.join(' ')).join(', '))}</p>
-${r.syms.some(n=>SM[n]?.b==='!')?'<p><b>URGENT REFERRAL advised: '+esc(r.syms.filter(n=>SM[n]?.b==='!').join(', '))+'</b></p>':''}<p><b>Complaints:</b> ${esc(r.syms.join(', '))}<br><b>Diagnosis:</b> ${esc(r.dx)}</p><h2>℞</h2><table><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Days</th></tr>${r.rx.map(i=>`<tr><td>${esc(F[i.k].n.replace(' ★',''))}</td><td>${esc(i.d)}</td><td>${esc(i.f)}</td><td>${esc(i.n)}</td></tr>`).join('')}</table>
+${r.syms.some(n=>SM[n]?.b==='!')?'<p><b>URGENT REFERRAL advised: '+esc(r.syms.filter(n=>SM[n]?.b==='!').join(', '))+'</b></p>':''}${r.syms.some(n=>ER[n])?'<p>First aid / treatment given, with time: ____________________<br>Referred to: ____________________</p>':''}<p><b>Complaints:</b> ${esc(r.syms.join(', '))}<br><b>Diagnosis:</b> ${esc(r.dx)}</p><h2>℞</h2><table><tr><th>Medicine</th><th>Dose</th><th>Frequency</th><th>Days</th></tr>${r.rx.map(i=>`<tr><td>${esc(F[i.k].n.replace(' ★',''))}</td><td>${esc(i.d)}</td><td>${esc(i.f)}</td><td>${esc(i.n)}</td></tr>`).join('')}</table>
 <p><b>Tests:</b> ${esc(r.inv.join(', '))}<br><b>Advice:</b> ${esc(r.notes)}<br><b>Follow-up:</b> ${esc(r.fu)}</p><p>Return at once for breathing difficulty, chest pain, fits, drowsiness, bleeding, or if unable to drink.</p><p style="margin-top:50px;text-align:right">Signature</p>`}
 function show(){sheet();$('live').innerHTML=$('sheet').innerHTML}
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
@@ -260,7 +322,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.p){V.rx[d.i][d.p]=t.value;delete V.rx[d.i].src;return}
  if(['wt','age','mon'].includes(t.id)){V.rx.forEach(i=>delete i.d);draw()}else if(['q','preg','lact','auto'].includes(t.id))draw();else if(['temp','hr','rr','bp','spo2'].includes(t.id))vitals();else if(t.id==='ck'||t.id==='cs')drawCalc()});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.p)return drawRx();if(t.id==='cd')return preset();
- if(['bundle','qa','qt','qf'].includes(t.id)&&t.value){t.id==='bundle'?apply(t.value):add(t.value);t.value='';draw()}
+ if(['bundle','qa','qt','qf','qc'].includes(t.id)&&t.value){t.id==='bundle'?apply(t.value):add(t.value);t.value='';draw()}
  if(t.id==='file'&&t.files[0])t.files[0].text().then(x=>{const j=JSON.parse(x);if(j.app!=='v9_javia'||!Array.isArray(j.log)||!j.log.every(r=>r&&Number.isFinite(r.id)&&typeof r.date==='string'&&Array.isArray(r.rx)&&Array.isArray(r.inv)))throw 0;if(!confirm('Replace current log and profile with this backup?'))return;if(set(K.log,j.log)&&set(K.prof,{...PD,...j.profile})){health();toast('Backup restored.')}}).catch(()=>toast('Not a valid v9 backup. Nothing changed.'))});
 ['input','change','click'].forEach(e=>document.addEventListener(e,show));
 if(web){const icon="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0b5d66"/><path d="M208 96h96v112h112v96H304v112h-96V304H96v-96h112z" fill="#fff"/></svg>');
